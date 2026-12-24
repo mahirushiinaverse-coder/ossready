@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ossready — are you ready to apply?</title>
+<meta name="description" content="Audit a GitHub account against open-source maintainer-program criteria: account age, recent activity, OSI licence, merged PRs and contributors.">
+<style>
+  :root{--bg:#0d0a14;--card:#171126;--line:#2b2145;--text:#f2edff;--muted:#b7a8d9;--accent:#b388ff;--ok:#4ade80;--gap:#f87171;--unk:#fbbf24}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 500px at 50% -10%,#2a1a52,var(--bg));color:var(--text);min-height:100vh}
+  main{max-width:760px;margin:0 auto;padding:48px 20px 64px}
+  h1{font-size:44px;margin:0 0 8px;letter-spacing:-.02em} h1 span{color:var(--accent)}
+  p.lede{color:var(--muted);font-size:18px;line-height:1.55;margin:0 0 28px}
+  form{display:flex;gap:10px;flex-wrap:wrap}
+  input{flex:1;min-width:220px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px}
+  button{padding:14px 22px;border:0;border-radius:12px;background:var(--accent);color:#1a0f33;font-weight:700;font-size:16px;cursor:pointer}
+  button:disabled{opacity:.55;cursor:wait}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:22px}
+  .row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)} .row:last-child{border-bottom:0}
+  .badge{flex:0 0 64px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.04em}
+  .pass{background:rgba(74,222,128,.15);color:var(--ok)} .gap{background:rgba(248,113,113,.15);color:var(--gap)} .unk{background:rgba(251,191,36,.15);color:var(--unk)}
+  .row b{display:block;margin-bottom:2px} .row small{color:var(--muted);line-height:1.45;display:block}
+  .verdict{font-size:20px;font-weight:800;margin:4px 0 6px}
+  code{background:#241845;padding:2px 7px;border-radius:6px}
+  footer{color:var(--muted);margin-top:34px;font-size:14px;line-height:1.6}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>oss<span>ready</span></h1>
+  <p class="lede">Maintainer programs — like Anthropic's Claude for Open Source, six months of Claude Ultra — review your public GitHub work, reject silently, and disregard duplicate applications. Check your readiness <em>before</em> you apply.</p>
+  <form id="f">
+    <input id="login" placeholder="GitHub username, e.g. torvalds" autocomplete="off" required>
+    <button id="go" type="submit">Audit</button>
+  </form>
+  <div id="out"></div>
+  <footer>
+    Prefer the terminal? <code>pip install git+https://github.com/mahirushiinaverse-coder/ossready</code> then <code>ossready &lt;login&gt;</code>.
+    Source: <a href="https://github.com/mahirushiinaverse-coder/ossready">github.com/mahirushiinaverse-coder/ossready</a> (MIT).
+    Public data only; nothing is stored. Inflating stars, downloads or PRs disqualifies applications — close gaps with real work.
+  </footer>
+</main>
+<script>
+const OSI=new Set(["MIT","Apache-2.0","BSD-2-Clause","BSD-3-Clause","GPL-2.0","GPL-3.0","LGPL-2.1","LGPL-3.0","MPL-2.0","EPL-2.0","AGPL-3.0","ISC","Unlicense","0BSD","Zlib","Artistic-2.0"]);
+const $=id=>document.getElementById(id);
+async function gh(path){const r=await fetch("https://api.github.com"+path,{headers:{Accept:"application/vnd.github+json"}});if(!r.ok)throw new Error("GitHub API "+r.status);return r.json();}
+function row(state,title,detail){return `<div class="row"><div class="badge ${state}">${state==="pass"?"PASS":state==="gap"?"GAP":"CHECK"}</div><div><b>${title}</b><small>${detail}</small></div></div>`;}
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();const login=$("login").value.trim();if(!login)return;
+  $("go").disabled=true;$("out").innerHTML='<div class="card">Auditing '+login+'…</div>';
+  try{
+    const user=await gh("/users/"+encodeURIComponent(login));
+    const repos=await gh("/users/"+encodeURIComponent(login)+"/repos?per_page=100&sort=pushed");
+    const own=repos.filter(r=>!r.fork),now=Date.now(),day=864e5;
+    const age=Math.floor((now-new Date(user.created_at))/day);
+    const recent=own.filter(r=>(now-new Date(r.pushed_at))<=90*day);
+    const licensed=own.filter(r=>r.license&&OSI.has(r.license.spdx_id));
+    let prs=null;try{const q=encodeURIComponent(`author:${login} type:pr is:merged -user:${login}`);prs=(await gh("/search/issues?q="+q+"&per_page=1")).total_count;}catch(_){}
+    const general=age>=730&&recent.length>0&&licensed.length>0;
+    const track=prs!==null&&prs>=100;
+    $("out").innerHTML=`<div class="card">
+      <div class="verdict">${general&&track?"✅ Ready to apply":"Not yet — here is exactly why"}</div>
+      ${row(age>=730?"pass":"gap","Account age",`Account is ${age} days old (created ${user.created_at.slice(0,10)}); programs require 730+ days. Age cannot be accelerated.`)}
+      ${row(recent.length?"pass":"gap","Recent public activity",`${recent.length} public repo(s) pushed to in the last 90 days.`)}
+      ${row(licensed.length?"pass":"gap","OSI-approved licence",licensed.length?("Licensed repos: "+licensed.slice(0,5).map(r=>r.name+" ("+r.license.spdx_id+")").join(", ")):"No public repo carries an OSI licence yet — add MIT/Apache-2.0 to a project you maintain.")}
+      ${row(prs===null?"unk":(prs>=100?"pass":"gap"),"Merged external pull requests",prs===null?"Could not fetch the count (rate limit).":`${prs} merged PRs into repos you do not own; threshold is 100 in 12 months.`)}
+      ${row("unk","Dependents, downloads, contributors","500+ dependent repos, 200,000+ monthly downloads, 20+ external contributors, or OpenSSF criticality 0.4+ also qualify — verify these on your package page and dependency graph.")}
+    </div>`;
+  }catch(err){$("out").innerHTML='<div class="card">Could not audit that account: '+err.message+'. Check the username and try again.</div>';}
+  $("go").disabled=false;
+});
+</script>
+</body>
+</html>

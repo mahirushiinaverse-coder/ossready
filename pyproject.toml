@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ossready"
+version = "0.1.0"
+description = "Audit a GitHub account against open-source maintainer-program criteria"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Mahiru Shiina", email = "mahiru.shiina.verse@gmail.com" }]
+keywords = ["open-source", "github", "maintainer", "eligibility", "audit"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development",
+]
+
+[project.scripts]
+ossready = "ossready.cli:main"
+
+[project.urls]
+Homepage = "https://mahirushiinaverse-coder.github.io/ossready/"
+Repository = "https://github.com/mahirushiinaverse-coder/ossready"
+
+[tool.setuptools.packages.find]
+where = ["src"]
