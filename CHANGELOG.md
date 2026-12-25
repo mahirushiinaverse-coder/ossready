@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1
+- Dashboard redesign (Velmora Volt Canvas direction): bold graphic
+  identity, original check-mark logo/favicon, semantic sections
+  (how it works, what is checked, three ways to run it, FAQ),
+  entrance motion with reduced-motion support, no-JS fallback text.
+- Perfect responsive layout verified at 1440/1024/768/390/320px:
+  no horizontal overflow, 44px+ touch targets, swipeable repo table
+  with a visible hint on mobile.
+- Forgiving input: full github.com URLs, @username and trailing
+  slashes accepted; on a 404, dot/underscore variants are tried
+  automatically (e.g. psyche.silent resolves to psyche-silent with
+  a "Showing X (you typed Y)" note); clear error with a valid
+  username example when nothing matches.
+
 ## 0.2.0
 - Repository audit: `ossready repo owner/name` (licence, activity,
   releases, external contributors, adoption, open-issue health).
