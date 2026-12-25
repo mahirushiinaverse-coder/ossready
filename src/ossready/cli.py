@@ -31,6 +31,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="print machine-readable JSON")
     parser.add_argument("--markdown", action="store_true",
                         help="print a Markdown report")
+    parser.add_argument("--lang", choices=("en", "hi", "hinglish"),
+                     default="en",
+                     help="report output language for text/Markdown "
+                          "(default: en; JSON stays English)")
     parser.add_argument("--version", action="version",
                         version=f"ossready {__version__}")
     args = parser.parse_args(argv)
@@ -64,9 +68,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(audit.to_dict(), indent=2))
     elif args.markdown:
-        print(render_markdown(audit))
+        print(render_markdown(audit, lang=args.lang))
     else:
-        print(render_text(audit))
+        print(render_text(audit, lang=args.lang))
     return 0 if audit.ready else 1
 
 
