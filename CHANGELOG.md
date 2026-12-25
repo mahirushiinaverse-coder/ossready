@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+- Hindi/Hinglish reports: `--lang {en,hi,hinglish}` for CLI text and
+  Markdown output (JSON stays English), first external contribution
+  by @paulbipasa796-dot (PR #4).
+- Dashboard EN / हिंदी / Hinglish toggle re-rendering the audit
+  report in place, persisted in the share URL as `&lang=`.
+
 ## 0.2.1
 - Dashboard redesign (Velmora Volt Canvas direction): bold graphic
   identity, original check-mark logo/favicon, semantic sections

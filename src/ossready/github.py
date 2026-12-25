@@ -16,7 +16,7 @@ class GitHubError(RuntimeError):
 
 def _get(path: str) -> dict | list:
     headers = {
-        "User-Agent": "ossready/0.2.1 (+https://github.com/mahirushiinaverse-coder/ossready)",
+        "User-Agent": "ossready/0.2.2 (+https://github.com/mahirushiinaverse-coder/ossready)",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")

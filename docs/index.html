@@ -71,6 +71,11 @@
   .tabs button{appearance:none;border:0;background:var(--surface-2);color:var(--ink);font-family:var(--mono);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;min-height:48px;padding:12px 8px;cursor:pointer}
   .tabs button+button{border-left:3px solid var(--line)}
   .tabs button[aria-selected="true"]{background:var(--ink);color:var(--accent)}
+  .langlabel{font-family:var(--mono);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px}
+  .langs{display:grid;grid-template-columns:1fr 1fr 1fr;border:3px solid var(--line);margin-bottom:16px}
+  .langs button{appearance:none;border:0;background:var(--surface-2);color:var(--ink);font-family:var(--mono);font-size:13px;font-weight:700;min-height:44px;padding:10px 6px;cursor:pointer;min-width:0}
+  .langs button+button{border-left:3px solid var(--line)}
+  .langs button[aria-pressed="true"]{background:var(--accent);color:var(--ink)}
   form{display:flex;flex-direction:column;gap:12px}
   input{width:100%;min-height:56px;padding:14px 16px;border:3px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--mono);font-size:16px;border-radius:0}
   input::placeholder{color:var(--muted)}
@@ -93,7 +98,7 @@
   .sub .subject{font-family:var(--mono);font-weight:700;color:var(--ink)}
   .row{display:flex;gap:14px;padding:16px 0;border-bottom:2px solid var(--surface-2);align-items:flex-start}
   .row:last-of-type{border-bottom:0}
-  .badge{flex:0 0 72px;min-height:30px;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;border:2px solid var(--line);margin-top:2px}
+  .badge{flex:0 0 auto;min-width:72px;min-height:30px;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;border:2px solid var(--line);margin-top:2px;padding:4px 8px;text-align:center}
   .badge.pass{background:var(--accent);color:var(--ink)}
   .badge.gap{background:var(--warn);color:#fff}
   .badge.unk{background:var(--surface-2);color:var(--ink)}
@@ -171,7 +176,7 @@
     .way{box-shadow:5px 5px 0 var(--warn)}
     .card.error{box-shadow:5px 5px 0 var(--warn)}
     nav{margin-left:0}
-    .row{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:14px}
+    .row{display:grid;grid-template-columns:minmax(72px,auto) minmax(0,1fr);column-gap:14px}
     .pts{grid-column:2;margin-left:0;padding-top:6px}
     .scrollhint{display:block}
     details .a{padding-left:20px}
@@ -225,13 +230,19 @@
           <button role="tab" id="tab-user" aria-selected="true">GitHub user</button>
           <button role="tab" id="tab-repo" aria-selected="false">Repository</button>
         </div>
+        <p class="langlabel" id="langlabel">Report language</p>
+        <div class="langs" role="group" aria-labelledby="langlabel">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिंदी</button>
+          <button type="button" data-lang="hinglish" aria-pressed="false">Hinglish</button>
+        </div>
         <form id="f">
           <label class="sr" for="target">GitHub username or owner/repository</label>
           <input id="target" placeholder="GitHub username, e.g. torvalds" autocomplete="off" autocapitalize="none" spellcheck="false" required>
           <button class="go" id="go" type="submit">Audit →</button>
         </form>
         <noscript><p class="fine">This checker needs JavaScript to call the GitHub API. Without it, use the terminal version: <code>ossready &lt;login&gt;</code> — install instructions are in the footer.</p></noscript>
-        <p class="fine">Shareable: the URL updates to <code>?user=name</code> or <code>?repo=owner/name</code> so you can send someone their own report.</p>
+        <p class="fine">Shareable: the URL updates to <code>?user=name</code> or <code>?repo=owner/name</code> so you can send someone their own report. Add <code>&amp;lang=hi</code> or <code>&amp;lang=hinglish</code> for a Hindi/Hinglish report.</p>
       </div>
     </div>
     <div class="wrap"><div id="out" aria-live="polite"></div></div>
@@ -273,9 +284,9 @@
       <p class="sec-lede">The same audit runs in the browser above, as a command-line tool, and as an MCP server your AI assistant can call before it tells you to apply.</p>
       <div class="ways">
         <div class="way reveal"><h3>Web</h3><p>This page. Shareable links carry the audit target, and every report downloads as Markdown.</p><code>?user=torvalds
-?repo=torvalds/linux</code></div>
+?repo=torvalds/linux&amp;lang=hi</code></div>
         <div class="way reveal"><h3>Terminal</h3><p>Install from GitHub, then audit any account or repository. Set GITHUB_TOKEN for a higher rate limit.</p><code>pip install git+https://github.com/mahirushiinaverse-coder/ossready
-ossready &lt;login&gt;
+ossready &lt;login&gt; --lang hinglish
 ossready repo owner/name</code></div>
         <div class="way reveal"><h3>MCP server</h3><p>Run ossready-mcp so Codex or Claude Code can audit before advising. Tools: audit_github_user, audit_github_repo.</p><code>ossready-mcp</code></div>
       </div>
@@ -310,7 +321,72 @@ ossready repo owner/name</code></div>
 "use strict";
 const OSI=new Set(["MIT","Apache-2.0","BSD-2-Clause","BSD-3-Clause","GPL-2.0","GPL-3.0","LGPL-2.1","LGPL-3.0","MPL-2.0","EPL-2.0","AGPL-3.0","ISC","Unlicense","0BSD","Zlib","Artistic-2.0"]);
 const $=id=>document.getElementById(id);
-let mode="user", lastReport=null, repoRows=[], sortKey="stargazers_count", sortDir=-1;
+let mode="user", lang="en", lastReport=null, lastExtra="", lastNote=null, repoRows=[], sortKey="stargazers_count", sortDir=-1;
+
+/* Report strings: score/pts/pass/gap/unknown/general/track/ready/gaps
+   reuse src/ossready/report.py TRANSLATIONS verbatim where they exist. */
+const I18N={
+en:{auditTitle:"ossready audit",score:"Score",pts:"pts",pass:"PASS",gap:"GAP",unk:"CHECK",
+  unkFull:"verify manually",ready:"Ready to apply",notYet:"Not yet — here is exactly why",
+  fix:"Fix",download:"Download Markdown report",general:"General requirements",
+  track:"Maintainer track",readyLabel:"Ready to apply",met:"met",notMet:"not met",
+  readyYes:"yes",readyNo:"not yet",gaps:"How to close the gaps",
+  colCheck:"Check",colResult:"Result",colPoints:"Points",colDetail:"Detail",
+  mdPass:"✅ pass",mdGap:"❌ gap",mdUnk:"❓ verify manually",
+  showing:(v,t)=>`Showing ${v} (you typed ${t})`,
+  repos:n=>`Public repositories (${n})`,scroll:"Swipe sideways to see all columns →",
+  thRepo:"Repository",thStars:"Stars",thForks:"Forks",thLicence:"Licence",thPush:"Last push",
+  fork:"fork",sortBy:l=>"Sort by "+l,tableLabel:"Public repositories table",
+  resultLabel:"Audit result",scoreLabel:s=>`Readiness score ${s} out of 100`,
+  couldNot:"Could not audit that",auditing:t=>"Auditing "+t,
+  summaryUser:(g,t)=>`general requirements ${g?"met":"not met"}, maintainer track ${t?"met":"not met (or unverified)"}`,
+  repoAudit:"repository audit",langLabel:"Report language"},
+hi:{auditTitle:"ossready ऑडिट",score:"स्कोर",pts:"अंक",pass:"सफल",gap:"कमी",unk:"जाँच",
+  unkFull:"मैन्युअल रूप से सत्यापित करें",ready:"आवेदन के लिए तैयार",notYet:"अभी नहीं — कारण ये है",
+  fix:"सुधार",download:"Markdown रिपोर्ट डाउनलोड करें",general:"सामान्य आवश्यकताएँ",
+  track:"मेंटेनर ट्रैक",readyLabel:"आवेदन के लिए तैयार",met:"पूरी",notMet:"पूरी नहीं",
+  readyYes:"हाँ",readyNo:"अभी नहीं",gaps:"कमियाँ कैसे दूर करें",
+  colCheck:"जाँच",colResult:"परिणाम",colPoints:"अंक",colDetail:"विवरण",
+  mdPass:"✅ सफल",mdGap:"❌ कमी",mdUnk:"❓ मैन्युअल रूप से सत्यापित करें",
+  showing:(v,t)=>`${v} दिखा रहे हैं (आपने ${t} लिखा था)`,
+  repos:n=>`सार्वजनिक repositories (${n})`,scroll:"सभी columns देखने के लिए बगल में swipe करें →",
+  thRepo:"Repository",thStars:"Stars",thForks:"Forks",thLicence:"लाइसेंस",thPush:"आख़िरी push",
+  fork:"fork",sortBy:l=>l+" के हिसाब से sort करें",tableLabel:"सार्वजनिक repositories की table",
+  resultLabel:"ऑडिट परिणाम",scoreLabel:s=>`तैयारी स्कोर 100 में से ${s}`,
+  couldNot:"ऑडिट नहीं हो पाया",auditing:t=>t+" का ऑडिट हो रहा है",
+  summaryUser:(g,t)=>`सामान्य आवश्यकताएँ ${g?"पूरी":"पूरी नहीं"}, मेंटेनर ट्रैक ${t?"पूरा":"पूरा नहीं (या सत्यापित नहीं)"}`,
+  repoAudit:"repository ऑडिट",langLabel:"रिपोर्ट की भाषा"},
+hinglish:{auditTitle:"ossready audit",score:"Score",pts:"pts",pass:"PASS",gap:"GAP",unk:"CHECK",
+  unkFull:"manual verify karo",ready:"Apply karne ke liye ready",notYet:"Abhi nahi — wajah ye hai",
+  fix:"Fix",download:"Markdown report download karo",general:"General requirements",
+  track:"Maintainer track",readyLabel:"Apply karne ke liye ready",met:"complete",notMet:"complete nahi",
+  readyYes:"haan",readyNo:"abhi nahi",gaps:"Gaps kaise close karein",
+  colCheck:"Check",colResult:"Result",colPoints:"Points",colDetail:"Detail",
+  mdPass:"✅ pass",mdGap:"❌ gap",mdUnk:"❓ manual verify karo",
+  showing:(v,t)=>`${v} dikha rahe hain (aapne ${t} likha tha)`,
+  repos:n=>`Public repositories (${n})`,scroll:"Saare columns dekhne ke liye side mein swipe karo →",
+  thRepo:"Repository",thStars:"Stars",thForks:"Forks",thLicence:"Licence",thPush:"Last push",
+  fork:"fork",sortBy:l=>l+" ke hisaab se sort karo",tableLabel:"Public repositories ki table",
+  resultLabel:"Audit result",scoreLabel:s=>`Readiness score 100 mein se ${s}`,
+  couldNot:"Audit nahi ho paya",auditing:t=>t+" ka audit ho raha hai",
+  summaryUser:(g,t)=>`general requirements ${g?"complete":"complete nahi"}, maintainer track ${t?"complete":"complete nahi (ya verify nahi hua)"}`,
+  repoAudit:"repository audit",langLabel:"Report ki language"}
+};
+const CHECK_NAMES={
+"general:account-age":{hi:"सामान्य: खाता आयु",hinglish:"general: account ki umar"},
+"general:recent-activity":{hi:"सामान्य: हाल की activity",hinglish:"general: recent activity"},
+"general:osi-license":{hi:"सामान्य: OSI लाइसेंस",hinglish:"general: OSI licence"},
+"track:merged-external-prs":{hi:"ट्रैक: बाहर merge हुए PR",hinglish:"track: bahar merged PRs"},
+"track:dependents-and-downloads":{hi:"ट्रैक: dependents और downloads",hinglish:"track: dependents aur downloads"},
+"track:external-contributors":{hi:"ट्रैक: बाहर के contributors",hinglish:"track: bahar ke contributors"},
+"track:adoption":{hi:"ट्रैक: उपयोग (adoption)",hinglish:"track: adoption"},
+"general:releases":{hi:"सामान्य: releases",hinglish:"general: releases"},
+"health:open-issues":{hi:"स्वास्थ्य: खुले issues",hinglish:"health: open issues"}
+};
+const t=()=>I18N[lang];
+const L=(en,hi,hinglish)=>({en,hi,hinglish});
+const pick=v=>typeof v==="string"?v:(v[lang]||v.en);
+const checkName=c=>(CHECK_NAMES[c.name]&&CHECK_NAMES[c.name][lang])||c.name;
 
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function gh(path){
@@ -329,56 +405,78 @@ function scoreOf(checks){
   return total?Math.round(100*scored.reduce((a,c)=>a+c.pts,0)/total):0;
 }
 function row(c){
-  const state=c.passed===null?"unk":c.passed?"pass":"gap";
-  const label=c.passed===null?"CHECK":c.passed?"PASS":"GAP";
-  return `<div class="row"><div class="badge ${state}">${label}</div>
-    <div class="what"><b>${esc(c.name)}</b><small>${esc(c.detail)}</small>${c.passed===false&&c.hint?`<small class="fix">Fix: ${esc(c.hint)}</small>`:""}</div>
-    ${c.max?`<div class="pts">${Math.round(c.pts)}/${c.max} pts</div>`:""}</div>`;
+  const s=t(),state=c.passed===null?"unk":c.passed?"pass":"gap";
+  const label=c.passed===null?s.unk:c.passed?s.pass:s.gap;
+  const full=c.passed===null?s.unkFull:label;
+  return `<div class="row"><div class="badge ${state}" title="${esc(full)}">${esc(label)}</div>
+    <div class="what"><b title="${esc(c.name)}">${esc(checkName(c))}</b><small>${esc(pick(c.detail))}</small>${c.passed===false&&c.hint?`<small class="fix">${esc(s.fix)}: ${esc(pick(c.hint))}</small>`:""}</div>
+    ${c.max?`<div class="pts">${Math.round(c.pts)}/${c.max} ${esc(s.pts)}</div>`:""}</div>`;
 }
-function render(report,extraHtml="",note=""){
-  lastReport=report;
-  const s=report.score, color=s>=70?"var(--ok)":s>=40?"#e8b400":"var(--warn)";
-  $("out").innerHTML=`<section class="card" aria-label="Audit result">
+function summaryOf(report){
+  if(report.kind==="user")return t().summaryUser(report.general,report.track);
+  return report.description||t().repoAudit;
+}
+function render(report,extraHtml,note){
+  if(report!==undefined){lastReport=report;lastExtra=extraHtml||"";lastNote=note||null;}
+  report=lastReport;if(!report)return;
+  const s=t(),score=report.score,color=score>=70?"var(--ok)":score>=40?"#e8b400":"var(--warn)";
+  const extra=lastExtra==="__table__"?repoTable():lastExtra;
+  const noteText=lastNote?s.showing(lastNote.resolved,lastNote.typed):"";
+  $("out").innerHTML=`<section class="card" aria-label="${esc(s.resultLabel)}">
     <div class="head">
-      <div class="ring" role="img" aria-label="Readiness score ${s} out of 100"
-           style="background:conic-gradient(${color} ${s*3.6}deg,var(--surface-2) 0)"><b>${s}</b></div>
-      <div><p class="verdict">${report.ready?"Ready to apply":"Not yet — here is exactly why"}</p>
-      ${note?`<p class="sub"><b>${esc(note)}</b></p>`:""}
-      <p class="sub"><span class="subject">${esc(report.subject)}</span> · score ${s}/100 · ${esc(report.summary)}</p></div>
+      <div class="ring" role="img" aria-label="${esc(s.scoreLabel(score))}"
+           style="background:conic-gradient(${color} ${score*3.6}deg,var(--surface-2) 0)"><b>${score}</b></div>
+      <div><p class="verdict">${esc(report.ready?s.ready:s.notYet)}</p>
+      ${noteText?`<p class="sub"><b>${esc(noteText)}</b></p>`:""}
+      <p class="sub"><span class="subject">${esc(report.subject)}</span> · ${esc(s.score.toLowerCase())} ${score}/100 · ${esc(summaryOf(report))}</p></div>
     </div>
     ${report.checks.map(row).join("")}
-    ${extraHtml}
-    <button class="export" id="export" type="button">Download Markdown report</button>
+    ${extra}
+    <button class="export" id="export" type="button">${esc(s.download)}</button>
   </section>`;
   $("export").addEventListener("click",exportMarkdown);
+  document.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{
+    const k=b.dataset.sort;sortDir=sortKey===k?-sortDir:-1;sortKey=k;render();
+  }));
 }
 function exportMarkdown(){
   if(!lastReport)return;
-  const lines=[`# ossready audit: ${lastReport.subject} (${lastReport.kind})`,"",
-    `**Score: ${lastReport.score}/100** — ${lastReport.ready?"ready":"not yet"}`,"",
-    "| Check | Result | Points | Detail |","|---|---|---|---|",
-    ...lastReport.checks.map(c=>`| ${c.name} | ${c.passed===null?"❓ verify":c.passed?"✅ pass":"❌ gap"} | ${c.max?Math.round(c.pts)+"/"+c.max:"—"} | ${c.detail} |`)];
+  const s=t(),r=lastReport;
+  const lines=[`# ${s.auditTitle}: ${r.subject} (${r.kind})`,"",
+    `**${s.score}: ${r.score}/100** — ${r.ready?s.readyYes:s.readyNo}`,"",
+    `| ${s.colCheck} | ${s.colResult} | ${s.colPoints} | ${s.colDetail} |`,"|---|---|---|---|",
+    ...r.checks.map(c=>`| ${checkName(c)} | ${c.passed===null?s.mdUnk:c.passed?s.mdPass:s.mdGap} | ${c.max?Math.round(c.pts)+"/"+c.max:"—"} | ${pick(c.detail)} |`)];
+  if(r.kind==="user"){
+    lines.push("",`- ${s.general}: **${r.general?s.met:s.notMet}**`,
+      `- ${s.track}: **${r.track?s.met:s.notMet}**`,
+      `- ${s.readyLabel}: **${r.ready?s.readyYes:s.readyNo}**`);
+  }
+  const gaps=r.checks.filter(c=>c.passed===false&&c.hint);
+  if(gaps.length){
+    lines.push("",`## ${s.gaps}`,"",...gaps.map(c=>`- **${checkName(c)}** — ${pick(c.hint)}`));
+  }
   const blob=new Blob([lines.join("\n")+"\n"],{type:"text/markdown"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
-  a.download="ossready-"+lastReport.subject.replace("/","-")+".md";
+  a.download="ossready-"+r.subject.replace("/","-")+(lang==="en"?"":"-"+lang)+".md";
   a.click();URL.revokeObjectURL(a.href);
 }
 function repoTable(){
+  const s=t();
   const rows=[...repoRows].sort((a,b)=>{
     const x=a[sortKey],y=b[sortKey];
     return (typeof x==="string"?x.localeCompare(y):x-y)*sortDir;
   });
-  const th=(key,label,num)=>`<th${num?' class="num"':""}><button type="button" data-sort="${key}" aria-label="Sort by ${label}">${label}${sortKey===key?(sortDir<0?" ↓":" ↑"):""}</button></th>`;
-  return `<h2>Public repositories (${rows.length})</h2>
-    <p class="scrollhint">Swipe sideways to see all columns →</p>
-    <div class="tablewrap" tabindex="0" role="region" aria-label="Public repositories table"><table>
-    <thead><tr>${th("name","Repository")}${th("stargazers_count","Stars",1)}${th("forks_count","Forks",1)}${th("licence","Licence")}${th("pushed_at","Last push")}</tr></thead>
-    <tbody>${rows.map(r=>`<tr><td><a href="${esc(r.html_url)}">${esc(r.name)}</a>${r.fork?" (fork)":""}</td>
+  const th=(key,label,num)=>`<th${num?' class="num"':""}><button type="button" data-sort="${key}" aria-label="${esc(s.sortBy(label))}">${esc(label)}${sortKey===key?(sortDir<0?" ↓":" ↑"):""}</button></th>`;
+  return `<h2>${esc(s.repos(rows.length))}</h2>
+    <p class="scrollhint">${esc(s.scroll)}</p>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="${esc(s.tableLabel)}"><table>
+    <thead><tr>${th("name",s.thRepo)}${th("stargazers_count",s.thStars,1)}${th("forks_count",s.thForks,1)}${th("licence",s.thLicence)}${th("pushed_at",s.thPush)}</tr></thead>
+    <tbody>${rows.map(r=>`<tr><td><a href="${esc(r.html_url)}">${esc(r.name)}</a>${r.fork?" ("+esc(s.fork)+")":""}</td>
       <td class="num">${r.stargazers_count}</td><td class="num">${r.forks_count}</td>
       <td>${esc(r.licence||"—")}</td><td>${esc((r.pushed_at||"").slice(0,10))}</td></tr>`).join("")}</tbody></table></div>`;
 }
-async function auditUser(login,note=""){
+async function auditUser(login,note){
   const user=await gh("/users/"+encodeURIComponent(login));
   const repos=await gh("/users/"+encodeURIComponent(login)+"/repos?per_page=100&sort=pushed");
   const own=repos.filter(r=>!r.fork),now=Date.now(),day=864e5;
@@ -387,35 +485,49 @@ async function auditUser(login,note=""){
   const licensed=own.filter(r=>r.license&&OSI.has(r.license.spdx_id));
   let prs=null;
   try{prs=(await gh("/search/issues?q="+encodeURIComponent(`author:${login} type:pr is:merged -user:${login}`)+"&per_page=1")).total_count;}catch(e){if(/rate limit/.test(e.message))throw e;}
+  const licList=licensed.slice(0,5).map(r=>r.name+" ("+r.license.spdx_id+")").join(", ");
   const checks=[
     {name:"general:account-age",passed:age>=730,pts:25*Math.min(age,730)/730,max:25,
-     detail:`Account is ${age} days old (created ${user.created_at.slice(0,10)}); programs require 730+ days.`,
-     hint:"Age cannot be accelerated; keep contributing and apply after two years."},
+     detail:L(`Account is ${age} days old (created ${user.created_at.slice(0,10)}); programs require 730+ days.`,
+              `खाता ${age} दिन पुराना है (${user.created_at.slice(0,10)} को बना); programs के लिए 730+ दिन चाहिए।`,
+              `Account ${age} din purana hai (${user.created_at.slice(0,10)} ko bana); programs ke liye 730+ din chahiye.`),
+     hint:L("Age cannot be accelerated; keep contributing and apply after two years.",
+            "उम्र तेज़ नहीं की जा सकती; contribute करते रहो और दो साल बाद apply करो।",
+            "Umar fast nahi ki ja sakti; contribute karte raho aur do saal baad apply karo.")},
     {name:"general:recent-activity",passed:recent.length>0,pts:recent.length?15:0,max:15,
-     detail:`${recent.length} public repo(s) pushed to in the last 90 days.`,
-     hint:"Ship a release or land a public pull request."},
+     detail:L(`${recent.length} public repo(s) pushed to in the last 90 days.`,
+              `पिछले 90 दिनों में ${recent.length} public repo(s) में push हुआ।`,
+              `Pichhle 90 dinon mein ${recent.length} public repo(s) mein push hua.`),
+     hint:L("Ship a release or land a public pull request.",
+            "एक release निकालो या public pull request merge करवाओ।",
+            "Ek release nikalo ya public pull request merge karwao.")},
     {name:"general:osi-license",passed:licensed.length>0,pts:licensed.length?20:0,max:20,
-     detail:licensed.length?"OSI-licensed repos: "+licensed.slice(0,5).map(r=>r.name+" ("+r.license.spdx_id+")").join(", "):"No public repo carries an OSI licence yet.",
-     hint:"Add MIT/Apache-2.0 to a project you maintain."},
+     detail:licensed.length?L("OSI-licensed repos: "+licList,"OSI लाइसेंस वाले repos: "+licList,"OSI licence wale repos: "+licList)
+       :L("No public repo carries an OSI licence yet.","अभी किसी public repo पर OSI लाइसेंस नहीं है।","Abhi kisi public repo par OSI licence nahi hai."),
+     hint:L("Add MIT/Apache-2.0 to a project you maintain.",
+            "अपने maintain किए project में MIT/Apache-2.0 जोड़ो।",
+            "Apne maintain kiye project mein MIT/Apache-2.0 jodo.")},
     {name:"track:merged-external-prs",passed:prs===null?null:prs>=100,
      pts:prs===null?0:20*Math.min(prs,100)/100,max:prs===null?0:20,
-     detail:prs===null?"Could not fetch the merged-PR count.":`${prs} merged PRs into repos you do not own; threshold is 100 in 12 months.`,
-     hint:"Contribute substantive fixes upstream."},
+     detail:prs===null?L("Could not fetch the merged-PR count.","Merged-PR की संख्या नहीं मिल पाई।","Merged-PR ki sankhya nahi mil payi.")
+       :L(`${prs} merged PRs into repos you do not own; threshold is 100 in 12 months.`,
+          `दूसरों के repos में ${prs} merged PRs; सीमा 12 महीनों में 100 है।`,
+          `Doosron ke repos mein ${prs} merged PRs; seema 12 mahinon mein 100 hai.`),
+     hint:L("Contribute substantive fixes upstream.",
+            "दूसरे projects में असली fixes contribute करो।",
+            "Doosre projects mein asli fixes contribute karo.")},
     {name:"track:dependents-and-downloads",passed:null,pts:0,max:0,
-     detail:"500+ dependent repos, 200,000+ monthly downloads, 20+ external contributors, or OpenSSF criticality 0.4+ also qualify — verify on your package page and dependency graph."},
+     detail:L("500+ dependent repos, 200,000+ monthly downloads, 20+ external contributors, or OpenSSF criticality 0.4+ also qualify — verify on your package page and dependency graph.",
+              "500+ dependent repos, 200,000+ monthly downloads, 20+ बाहर के contributors, या OpenSSF criticality 0.4+ भी qualify करते हैं — अपने package page और dependency graph पर verify करो।",
+              "500+ dependent repos, 200,000+ monthly downloads, 20+ bahar ke contributors, ya OpenSSF criticality 0.4+ bhi qualify karte hain — apne package page aur dependency graph par verify karo.")},
   ];
   repoRows=repos.map(r=>({...r,licence:r.license?r.license.spdx_id:""}));
   const general=checks.slice(0,3).every(c=>c.passed);
   const track=prs!==null&&prs>=100;
-  render({subject:login,kind:"user",checks,score:scoreOf(checks),ready:general&&track,
-          summary:`general requirements ${general?"met":"not met"}, maintainer track ${track?"met":"not met (or unverified)"}`},
-         repoTable(),note);
-  document.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{
-    const k=b.dataset.sort; sortDir=sortKey===k?-sortDir:-1; sortKey=k;
-    auditUser(login,note).catch(showError);
-  }));
+  render({subject:login,kind:"user",checks,score:scoreOf(checks),ready:general&&track,general,track},
+         "__table__",note);
 }
-async function auditRepo(full,note=""){
+async function auditRepo(full,note){
   const [owner,name]=full.split("/");
   if(!owner||!name)throw new Error("Use owner/repository, e.g. torvalds/linux.");
   const repo=await gh(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`);
@@ -427,35 +539,50 @@ async function auditRepo(full,note=""){
   }catch(e){if(/rate limit/.test(e.message))throw e;}
   const day=864e5,days=Math.floor((Date.now()-new Date(repo.pushed_at))/day);
   const licence=repo.license?repo.license.spdx_id:null;
+  const latest=releases[0]?releases[0].tag_name+" ("+(releases[0].published_at||"").slice(0,10)+")":"";
   const checks=[
     {name:"general:osi-license",passed:OSI.has(licence),pts:OSI.has(licence)?25:0,max:25,
-     detail:"Licence: "+(licence||"none detected")+".",hint:"Add an OSI licence file."},
+     detail:L("Licence: "+(licence||"none detected")+".","लाइसेंस: "+(licence||"कोई नहीं मिला")+"।","Licence: "+(licence||"koi nahi mila")+"."),
+     hint:L("Add an OSI licence file.","OSI लाइसेंस file जोड़ो।","OSI licence file jodo.")},
     {name:"general:recent-activity",passed:days<=90&&!repo.archived,
      pts:repo.archived?0:days<=90?20:days<=365?10:0,max:20,
-     detail:`Last push ${days} day(s) ago${repo.archived?"; repository is archived":""}.`,
-     hint:"Ship a fix or release."},
+     detail:L(`Last push ${days} day(s) ago${repo.archived?"; repository is archived":""}.`,
+              `आख़िरी push ${days} दिन पहले${repo.archived?"; repository archived है":""}।`,
+              `Aakhiri push ${days} din pehle${repo.archived?"; repository archived hai":""}.`),
+     hint:L("Ship a fix or release.","एक fix या release निकालो।","Ek fix ya release nikalo.")},
     {name:"general:releases",passed:releases.length>0,pts:Math.min(releases.length,3)/3*15,max:15,
-     detail:`${releases.length} release(s) fetched${releases[0]?"; latest "+releases[0].tag_name+" ("+(releases[0].published_at||"").slice(0,10)+")":""}.`,
-     hint:"Tag a release with notes."},
+     detail:L(`${releases.length} release(s) fetched${latest?"; latest "+latest:""}.`,
+              `${releases.length} release(s) मिले${latest?"; सबसे नई "+latest:""}।`,
+              `${releases.length} release(s) mile${latest?"; sabse nayi "+latest:""}.`),
+     hint:L("Tag a release with notes.","Notes के साथ release tag करो।","Notes ke saath release tag karo.")},
     {name:"track:external-contributors",passed:contributors===null?null:contributors>=20,
      pts:contributors===null?0:15*Math.min(contributors,20)/20,max:contributors===null?0:15,
-     detail:contributors===null?"Contributor count not fetched.":`${contributors} external contributor(s); threshold 20.`,
-     hint:"Good-first-issues and prompt reviews grow contributors."},
+     detail:contributors===null?L("Contributor count not fetched.","Contributors की संख्या नहीं मिल पाई।","Contributors ki sankhya nahi mil payi.")
+       :L(`${contributors} external contributor(s); threshold 20.`,
+          `${contributors} बाहर के contributor(s); सीमा 20 है।`,
+          `${contributors} bahar ke contributor(s); seema 20 hai.`),
+     hint:L("Good-first-issues and prompt reviews grow contributors.",
+            "Good-first-issues और जल्दी review से contributors बढ़ते हैं।",
+            "Good-first-issues aur jaldi review se contributors badhte hain.")},
     {name:"track:adoption",passed:repo.stargazers_count>=100,
      pts:15*Math.min(repo.stargazers_count,100)/100,max:15,
-     detail:`${repo.stargazers_count} star(s), ${repo.forks_count} fork(s).`},
+     detail:L(`${repo.stargazers_count} star(s), ${repo.forks_count} fork(s).`,
+              `${repo.stargazers_count} star(s), ${repo.forks_count} fork(s)।`,
+              `${repo.stargazers_count} star(s), ${repo.forks_count} fork(s).`)},
     {name:"health:open-issues",passed:repo.open_issues_count<100,
      pts:repo.open_issues_count<100?10:0,max:10,
-     detail:`${repo.open_issues_count} open issue(s) including pull requests.`,
-     hint:"Triage the backlog."},
+     detail:L(`${repo.open_issues_count} open issue(s) including pull requests.`,
+              `Pull requests समेत ${repo.open_issues_count} खुले issue(s)।`,
+              `Pull requests samet ${repo.open_issues_count} open issue(s).`),
+     hint:L("Triage the backlog.","Backlog को triage करो।","Backlog ko triage karo.")},
   ];
   const score=scoreOf(checks);
   render({subject:repo.full_name,kind:"repo",checks,score,
           ready:checks.slice(0,3).every(c=>c.passed)&&score>=60,
-          summary:repo.description||"repository audit"},"",note);
+          description:repo.description||""},"",note);
 }
 function showError(err){
-  $("out").innerHTML=`<section class="card error" role="alert"><p class="verdict">Could not audit that</p><p class="sub">${esc(err.message)}</p></section>`;
+  $("out").innerHTML=`<section class="card error" role="alert"><p class="verdict">${esc(t().couldNot)}</p><p class="sub">${esc(err.message)}</p></section>`;
 }
 function setMode(next){
   mode=next;
@@ -465,28 +592,44 @@ function setMode(next){
 }
 $("tab-user").addEventListener("click",()=>setMode("user"));
 $("tab-repo").addEventListener("click",()=>setMode("repo"));
-function normalizeTarget(raw){
-  let t=String(raw||"").trim();
-  t=t.replace(/^https?:\/\/(www\.)?github\.com\//i,"");
-  t=t.replace(/^github\.com\//i,"");
-  t=t.replace(/^@/,"");
-  t=t.split(/[?#]/)[0].replace(/\/+$/,"").replace(/\.git$/i,"");
-  return t.trim();
+function setLang(next,updateUrl=true){
+  lang=I18N[next]?next:"en";
+  document.documentElement.lang=lang==="hi"?"hi":lang==="hinglish"?"hi-Latn":"en";
+  $("langlabel").textContent=t().langLabel;
+  document.querySelectorAll("[data-lang]").forEach(b=>
+    b.setAttribute("aria-pressed",String(b.dataset.lang===lang)));
+  if(updateUrl){
+    const url=new URL(location.href);
+    if(lang==="en")url.searchParams.delete("lang");
+    else url.searchParams.set("lang",lang);
+    history.replaceState(null,"",url);
+  }
+  if(lastReport)render();
 }
-function variantsOf(t){
+document.querySelectorAll("[data-lang]").forEach(b=>
+  b.addEventListener("click",()=>setLang(b.dataset.lang)));
+function normalizeTarget(raw){
+  let s=String(raw||"").trim();
+  s=s.replace(/^https?:\/\/(www\.)?github\.com\//i,"");
+  s=s.replace(/^github\.com\//i,"");
+  s=s.replace(/^@/,"");
+  s=s.split(/[?#]/)[0].replace(/\/+$/,"").replace(/\.git$/i,"");
+  return s.trim();
+}
+function variantsOf(s){
   const out=new Set();
   const swap=x=>x.replace(/[._]/g,"-");
   const drop=x=>x.replace(/[._]/g,"");
-  if(t.includes("/")){
-    const parts=t.split("/"),o=parts[0],n=parts[1];
+  if(s.includes("/")){
+    const parts=s.split("/"),o=parts[0],n=parts[1];
     [swap(o)+"/"+n,o+"/"+swap(n),swap(o)+"/"+swap(n),drop(o)+"/"+n].forEach(v=>out.add(v));
   }else{
-    [swap(t),drop(t)].forEach(v=>out.add(v));
+    [swap(s),drop(s)].forEach(v=>out.add(v));
   }
-  out.delete(t);
+  out.delete(s);
   return [...out].filter(v=>v&&!v.startsWith("-")&&!v.endsWith("-")&&!v.includes("--")&&!v.includes("/-")&&!v.includes("-/"));
 }
-async function runAudit(target,note=""){
+async function runAudit(target,note){
   if(target.includes("/")){setMode("repo");await auditRepo(target,note);}
   else{setMode("user");await auditUser(target,note);}
 }
@@ -494,6 +637,8 @@ function setShareUrl(target){
   const url=new URL(location.href);
   url.searchParams.delete("user");url.searchParams.delete("repo");
   url.searchParams.set(target.includes("/")?"repo":"user",target);
+  if(lang==="en")url.searchParams.delete("lang");
+  else url.searchParams.set("lang",lang);
   history.replaceState(null,"",url);
   $("target").value=target;
 }
@@ -508,7 +653,7 @@ async function resolveAndAudit(raw){
     if(!/Not found/.test(err.message))throw err;
     for(const v of variantsOf(target)){
       try{
-        await runAudit(v,`Showing ${v} (you typed ${typed})`);
+        await runAudit(v,{resolved:v,typed});
         setShareUrl(v);
         return;
       }catch(e2){if(!/Not found/.test(e2.message))throw e2;}
@@ -520,12 +665,13 @@ $("f").addEventListener("submit",async e=>{
   e.preventDefault();
   const target=$("target").value.trim();if(!target)return;
   $("go").disabled=true;
-  $("out").innerHTML='<section class="card" role="status"><span class="loading">Auditing '+esc(normalizeTarget(target))+"</span></section>";
+  $("out").innerHTML='<section class="card" role="status"><span class="loading">'+esc(t().auditing(normalizeTarget(target)))+"</span></section>";
   try{await resolveAndAudit(target);}
   catch(err){showError(err);}
   $("go").disabled=false;
 });
 const params=new URLSearchParams(location.search);
+setLang(params.get("lang")||"en",false);
 if(params.get("repo")){setMode("repo");$("target").value=params.get("repo");$("f").requestSubmit();}
 else if(params.get("user")){setMode("user");$("target").value=params.get("user");$("f").requestSubmit();}
 

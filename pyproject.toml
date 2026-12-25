@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ossready"
-version = "0.2.1"
+version = "0.2.2"
 description = "Audit a GitHub account against open-source maintainer-program criteria"
 readme = "README.md"
 license = { text = "MIT" }
