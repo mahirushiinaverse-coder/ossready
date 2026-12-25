@@ -16,7 +16,7 @@ class GitHubError(RuntimeError):
 
 def _get(path: str) -> dict | list:
     headers = {
-        "User-Agent": "ossready/0.1 (+https://github.com/mahirushiinaverse-coder/ossready)",
+        "User-Agent": "ossready/0.2.0 (+https://github.com/mahirushiinaverse-coder/ossready)",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -73,3 +73,24 @@ def external_contributors(owner: str, repos: list[dict],
             if p.get("login") and p["login"].lower() != owner.lower()
             and p.get("type") == "User")
     return counts
+
+
+def get_repo(owner: str, name: str) -> dict:
+    return _get(f"/repos/{urllib.parse.quote(owner)}"
+                f"/{urllib.parse.quote(name)}")  # type: ignore[return-value]
+
+
+def get_releases(owner: str, name: str, limit: int = 30) -> list[dict]:
+    result = _get(f"/repos/{urllib.parse.quote(owner)}"
+                  f"/{urllib.parse.quote(name)}/releases"
+                  f"?per_page={limit}")
+    return result  # type: ignore[return-value]
+
+
+def repo_external_contributors(owner: str, name: str) -> int:
+    people = _get(f"/repos/{urllib.parse.quote(owner)}"
+                  f"/{urllib.parse.quote(name)}/contributors"
+                  "?per_page=100&anon=false")
+    return sum(1 for p in people  # type: ignore[union-attr]
+               if p.get("login") and p["login"].lower() != owner.lower()
+               and p.get("type") == "User")

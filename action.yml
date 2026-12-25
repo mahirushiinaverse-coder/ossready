@@ -1,0 +1,67 @@
+name: ossready audit
+description: >-
+  Audit a GitHub account or repository against open-source
+  maintainer-program criteria and write the report to the step summary.
+author: Mahiru Shiina
+branding:
+  icon: check-circle
+  color: purple
+inputs:
+  target:
+    description: GitHub username to audit, or owner/name when kind is repo
+    required: true
+  kind:
+    description: What to audit - "user" or "repo"
+    required: false
+    default: user
+  fail-on-gap:
+    description: Fail the step when the audit is not ready
+    required: false
+    default: "false"
+outputs:
+  score:
+    description: Readiness score, 0-100
+    value: ${{ steps.audit.outputs.score }}
+  ready:
+    description: "true when the audit verdict is ready"
+    value: ${{ steps.audit.outputs.ready }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install ossready
+      shell: bash
+      run: pip install --quiet "${{ github.action_path }}"
+    - name: Run audit
+      id: audit
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        TARGET: ${{ inputs.target }}
+        KIND: ${{ inputs.kind }}
+        FAIL_ON_GAP: ${{ inputs.fail-on-gap }}
+      run: |
+        set +e
+        if [ "$KIND" = "repo" ]; then
+          ossready repo "$TARGET" --markdown > report.md
+          code=$?
+          ossready repo "$TARGET" --json > report.json
+        else
+          ossready "$TARGET" --markdown > report.md
+          code=$?
+          ossready "$TARGET" --json > report.json
+        fi
+        cat report.md >> "$GITHUB_STEP_SUMMARY"
+        python3 - <<'PY' >> "$GITHUB_OUTPUT"
+        import json
+        with open("report.json") as fh:
+            data = json.load(fh)
+        print(f"score={data['score']}")
+        print(f"ready={str(data['ready']).lower()}")
+        PY
+        if [ "$FAIL_ON_GAP" = "true" ]; then
+          exit $code
+        fi
+        exit 0

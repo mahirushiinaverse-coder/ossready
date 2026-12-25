@@ -3,73 +3,242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ossready — are you ready to apply?</title>
-<meta name="description" content="Audit a GitHub account against open-source maintainer-program criteria: account age, recent activity, OSI licence, merged PRs and contributors.">
+<title>ossready — maintainer-program readiness dashboard</title>
+<meta name="description" content="Live audit of a GitHub account or repository against open-source maintainer-program criteria, with a 0-100 readiness score.">
 <style>
   :root{--bg:#0d0a14;--card:#171126;--line:#2b2145;--text:#f2edff;--muted:#b7a8d9;--accent:#b388ff;--ok:#4ade80;--gap:#f87171;--unk:#fbbf24}
-  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 500px at 50% -10%,#2a1a52,var(--bg));color:var(--text);min-height:100vh}
-  main{max-width:760px;margin:0 auto;padding:48px 20px 64px}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 500px at 50% -10%,#2a1a52,var(--bg));color:var(--text);min-height:100vh}
+  main{max-width:880px;margin:0 auto;padding:44px 20px 64px}
   h1{font-size:44px;margin:0 0 8px;letter-spacing:-.02em} h1 span{color:var(--accent)}
-  p.lede{color:var(--muted);font-size:18px;line-height:1.55;margin:0 0 28px}
+  p.lede{color:var(--muted);font-size:17px;line-height:1.55;margin:0 0 24px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs button{background:var(--card);color:var(--muted);border:1px solid var(--line);padding:9px 18px;border-radius:999px;cursor:pointer;font-weight:600}
+  .tabs button[aria-selected="true"]{background:var(--accent);color:#1a0f33;border-color:var(--accent)}
   form{display:flex;gap:10px;flex-wrap:wrap}
+  label.sr{position:absolute;left:-9999px}
   input{flex:1;min-width:220px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px}
-  button{padding:14px 22px;border:0;border-radius:12px;background:var(--accent);color:#1a0f33;font-weight:700;font-size:16px;cursor:pointer}
+  button.go,button.export{padding:14px 22px;border:0;border-radius:12px;background:var(--accent);color:#1a0f33;font-weight:700;font-size:16px;cursor:pointer}
+  button.export{background:var(--card);color:var(--accent);border:1px solid var(--accent);margin-top:16px}
   button:disabled{opacity:.55;cursor:wait}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:22px}
+  .head{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
+  .ring b{background:var(--card);width:80px;height:80px;border-radius:50%;display:grid;place-items:center;font-size:24px}
+  .verdict{font-size:21px;font-weight:800;margin:0 0 4px}
+  .sub{color:var(--muted);line-height:1.5}
   .row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)} .row:last-child{border-bottom:0}
-  .badge{flex:0 0 64px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.04em}
+  .badge{flex:0 0 64px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800}
   .pass{background:rgba(74,222,128,.15);color:var(--ok)} .gap{background:rgba(248,113,113,.15);color:var(--gap)} .unk{background:rgba(251,191,36,.15);color:var(--unk)}
   .row b{display:block;margin-bottom:2px} .row small{color:var(--muted);line-height:1.45;display:block}
-  .verdict{font-size:20px;font-weight:800;margin:4px 0 6px}
-  code{background:#241845;padding:2px 7px;border-radius:6px}
-  footer{color:var(--muted);margin-top:34px;font-size:14px;line-height:1.6}
+  .pts{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tablewrap{overflow-x:auto;margin-top:8px}
+  table{border-collapse:collapse;width:100%;min-width:620px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px}
+  th button{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;padding:0;font-size:14px}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .error{border-color:var(--gap)}
+  code{background:#241845;padding:2px 7px;border-radius:6px;word-break:break-all}
+  footer{color:var(--muted);margin-top:34px;font-size:14px;line-height:1.7}
   a{color:var(--accent)}
+  @media (max-width:560px){h1{font-size:34px}.pts{display:none}}
 </style>
 </head>
 <body>
 <main>
   <h1>oss<span>ready</span></h1>
-  <p class="lede">Maintainer programs — like Anthropic's Claude for Open Source, six months of Claude Ultra — review your public GitHub work, reject silently, and disregard duplicate applications. Check your readiness <em>before</em> you apply.</p>
+  <p class="lede">Maintainer programs — Anthropic's Claude for Open Source, OpenAI's Codex for Open Source — review your public GitHub work, reject silently, and disregard duplicate applications. Audit your account or repository live, <em>before</em> you apply.</p>
+
+  <div class="tabs" role="tablist" aria-label="Audit type">
+    <button role="tab" id="tab-user" aria-selected="true">GitHub user</button>
+    <button role="tab" id="tab-repo" aria-selected="false">Repository</button>
+  </div>
   <form id="f">
-    <input id="login" placeholder="GitHub username, e.g. torvalds" autocomplete="off" required>
-    <button id="go" type="submit">Audit</button>
+    <label class="sr" for="target">GitHub username or owner/repository</label>
+    <input id="target" placeholder="GitHub username, e.g. torvalds" autocomplete="off" required>
+    <button class="go" id="go" type="submit">Audit</button>
   </form>
-  <div id="out"></div>
+  <div id="out" aria-live="polite"></div>
+
   <footer>
-    Prefer the terminal? <code>pip install git+https://github.com/mahirushiinaverse-coder/ossready</code> then <code>ossready &lt;login&gt;</code>.
+    Terminal: <code>pip install git+https://github.com/mahirushiinaverse-coder/ossready</code> then <code>ossready &lt;login&gt;</code> or <code>ossready repo owner/name</code>.<br>
+    AI assistants: run <code>ossready-mcp</code> as an MCP server (tools <code>audit_github_user</code>, <code>audit_github_repo</code>).<br>
     Source: <a href="https://github.com/mahirushiinaverse-coder/ossready">github.com/mahirushiinaverse-coder/ossready</a> (MIT).
-    Public data only; nothing is stored. Inflating stars, downloads or PRs disqualifies applications — close gaps with real work.
+    Public GitHub data only, fetched live in your browser; nothing is stored. Inflating stars, downloads or PRs disqualifies applications — close gaps with real work.
   </footer>
 </main>
 <script>
+"use strict";
 const OSI=new Set(["MIT","Apache-2.0","BSD-2-Clause","BSD-3-Clause","GPL-2.0","GPL-3.0","LGPL-2.1","LGPL-3.0","MPL-2.0","EPL-2.0","AGPL-3.0","ISC","Unlicense","0BSD","Zlib","Artistic-2.0"]);
 const $=id=>document.getElementById(id);
-async function gh(path){const r=await fetch("https://api.github.com"+path,{headers:{Accept:"application/vnd.github+json"}});if(!r.ok)throw new Error("GitHub API "+r.status);return r.json();}
-function row(state,title,detail){return `<div class="row"><div class="badge ${state}">${state==="pass"?"PASS":state==="gap"?"GAP":"CHECK"}</div><div><b>${title}</b><small>${detail}</small></div></div>`;}
-$("f").addEventListener("submit",async e=>{
-  e.preventDefault();const login=$("login").value.trim();if(!login)return;
-  $("go").disabled=true;$("out").innerHTML='<div class="card">Auditing '+login+'…</div>';
+let mode="user", lastReport=null, repoRows=[], sortKey="stargazers_count", sortDir=-1;
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function gh(path){
+  const r=await fetch("https://api.github.com"+path,{headers:{Accept:"application/vnd.github+json"}});
+  if(r.status===403&&r.headers.get("x-ratelimit-remaining")==="0"){
+    const reset=new Date(Number(r.headers.get("x-ratelimit-reset"))*1000);
+    throw new Error("GitHub API rate limit reached for your IP. It resets at "+reset.toLocaleTimeString()+". The CLI with GITHUB_TOKEN set has a much higher limit.");
+  }
+  if(r.status===404)throw new Error("Not found on GitHub — check the spelling.");
+  if(!r.ok)throw new Error("GitHub API error "+r.status+".");
+  return r.json();
+}
+function scoreOf(checks){
+  const scored=checks.filter(c=>c.max>0);
+  const total=scored.reduce((a,c)=>a+c.max,0);
+  return total?Math.round(100*scored.reduce((a,c)=>a+c.pts,0)/total):0;
+}
+function row(c){
+  const state=c.passed===null?"unk":c.passed?"pass":"gap";
+  const label=c.passed===null?"CHECK":c.passed?"PASS":"GAP";
+  return `<div class="row"><div class="badge ${state}">${label}</div>
+    <div><b>${esc(c.name)}</b><small>${esc(c.detail)}</small>${c.passed===false&&c.hint?`<small>→ ${esc(c.hint)}</small>`:""}</div>
+    ${c.max?`<div class="pts">${Math.round(c.pts)}/${c.max} pts</div>`:""}</div>`;
+}
+function render(report,extraHtml=""){
+  lastReport=report;
+  const s=report.score, color=s>=70?"var(--ok)":s>=40?"var(--unk)":"var(--gap)";
+  $("out").innerHTML=`<section class="card" aria-label="Audit result">
+    <div class="head">
+      <div class="ring" role="img" aria-label="Readiness score ${s} out of 100"
+           style="background:conic-gradient(${color} ${s*3.6}deg,var(--line) 0)"><b>${s}</b></div>
+      <div><p class="verdict">${report.ready?"✅ Ready to apply":"Not yet — here is exactly why"}</p>
+      <p class="sub">${esc(report.subject)} · score ${s}/100 · ${esc(report.summary)}</p></div>
+    </div>
+    ${report.checks.map(row).join("")}
+    ${extraHtml}
+    <button class="export" id="export" type="button">Download Markdown report</button>
+  </section>`;
+  $("export").addEventListener("click",exportMarkdown);
+}
+function exportMarkdown(){
+  if(!lastReport)return;
+  const lines=[`# ossready audit: ${lastReport.subject} (${lastReport.kind})`,"",
+    `**Score: ${lastReport.score}/100** — ${lastReport.ready?"ready":"not yet"}`,"",
+    "| Check | Result | Points | Detail |","|---|---|---|---|",
+    ...lastReport.checks.map(c=>`| ${c.name} | ${c.passed===null?"❓ verify":c.passed?"✅ pass":"❌ gap"} | ${c.max?Math.round(c.pts)+"/"+c.max:"—"} | ${c.detail} |`)];
+  const blob=new Blob([lines.join("\n")+"\n"],{type:"text/markdown"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="ossready-"+lastReport.subject.replace("/","-")+".md";
+  a.click();URL.revokeObjectURL(a.href);
+}
+function repoTable(){
+  const rows=[...repoRows].sort((a,b)=>{
+    const x=a[sortKey],y=b[sortKey];
+    return (typeof x==="string"?x.localeCompare(y):x-y)*sortDir;
+  });
+  const th=(key,label)=>`<th><button type="button" data-sort="${key}" aria-label="Sort by ${label}">${label}${sortKey===key?(sortDir<0?" ↓":" ↑"):""}</button></th>`;
+  return `<h2>Public repositories (${rows.length})</h2><div class="tablewrap"><table>
+    <thead><tr>${th("name","Repository")}${th("stargazers_count","Stars")}${th("forks_count","Forks")}${th("licence","Licence")}${th("pushed_at","Last push")}</tr></thead>
+    <tbody>${rows.map(r=>`<tr><td><a href="${esc(r.html_url)}">${esc(r.name)}</a>${r.fork?" (fork)":""}</td>
+      <td class="num">${r.stargazers_count}</td><td class="num">${r.forks_count}</td>
+      <td>${esc(r.licence||"—")}</td><td>${esc((r.pushed_at||"").slice(0,10))}</td></tr>`).join("")}</tbody></table></div>`;
+}
+async function auditUser(login){
+  const user=await gh("/users/"+encodeURIComponent(login));
+  const repos=await gh("/users/"+encodeURIComponent(login)+"/repos?per_page=100&sort=pushed");
+  const own=repos.filter(r=>!r.fork),now=Date.now(),day=864e5;
+  const age=Math.floor((now-new Date(user.created_at))/day);
+  const recent=own.filter(r=>(now-new Date(r.pushed_at))<=90*day);
+  const licensed=own.filter(r=>r.license&&OSI.has(r.license.spdx_id));
+  let prs=null;
+  try{prs=(await gh("/search/issues?q="+encodeURIComponent(`author:${login} type:pr is:merged -user:${login}`)+"&per_page=1")).total_count;}catch(e){if(/rate limit/.test(e.message))throw e;}
+  const checks=[
+    {name:"general:account-age",passed:age>=730,pts:25*Math.min(age,730)/730,max:25,
+     detail:`Account is ${age} days old (created ${user.created_at.slice(0,10)}); programs require 730+ days.`,
+     hint:"Age cannot be accelerated; keep contributing and apply after two years."},
+    {name:"general:recent-activity",passed:recent.length>0,pts:recent.length?15:0,max:15,
+     detail:`${recent.length} public repo(s) pushed to in the last 90 days.`,
+     hint:"Ship a release or land a public pull request."},
+    {name:"general:osi-license",passed:licensed.length>0,pts:licensed.length?20:0,max:20,
+     detail:licensed.length?"OSI-licensed repos: "+licensed.slice(0,5).map(r=>r.name+" ("+r.license.spdx_id+")").join(", "):"No public repo carries an OSI licence yet.",
+     hint:"Add MIT/Apache-2.0 to a project you maintain."},
+    {name:"track:merged-external-prs",passed:prs===null?null:prs>=100,
+     pts:prs===null?0:20*Math.min(prs,100)/100,max:prs===null?0:20,
+     detail:prs===null?"Could not fetch the merged-PR count.":`${prs} merged PRs into repos you do not own; threshold is 100 in 12 months.`,
+     hint:"Contribute substantive fixes upstream."},
+    {name:"track:dependents-and-downloads",passed:null,pts:0,max:0,
+     detail:"500+ dependent repos, 200,000+ monthly downloads, 20+ external contributors, or OpenSSF criticality 0.4+ also qualify — verify on your package page and dependency graph."},
+  ];
+  repoRows=repos.map(r=>({...r,licence:r.license?r.license.spdx_id:""}));
+  const general=checks.slice(0,3).every(c=>c.passed);
+  const track=prs!==null&&prs>=100;
+  render({subject:login,kind:"user",checks,score:scoreOf(checks),ready:general&&track,
+          summary:`general requirements ${general?"met":"not met"}, maintainer track ${track?"met":"not met (or unverified)"}`},
+         repoTable());
+  document.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{
+    const k=b.dataset.sort; sortDir=sortKey===k?-sortDir:-1; sortKey=k;
+    auditUser(login).catch(showError);
+  }));
+}
+async function auditRepo(full){
+  const [owner,name]=full.split("/");
+  if(!owner||!name)throw new Error("Use owner/repository, e.g. torvalds/linux.");
+  const repo=await gh(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`);
+  const releases=await gh(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/releases?per_page=30`);
+  let contributors=null;
   try{
-    const user=await gh("/users/"+encodeURIComponent(login));
-    const repos=await gh("/users/"+encodeURIComponent(login)+"/repos?per_page=100&sort=pushed");
-    const own=repos.filter(r=>!r.fork),now=Date.now(),day=864e5;
-    const age=Math.floor((now-new Date(user.created_at))/day);
-    const recent=own.filter(r=>(now-new Date(r.pushed_at))<=90*day);
-    const licensed=own.filter(r=>r.license&&OSI.has(r.license.spdx_id));
-    let prs=null;try{const q=encodeURIComponent(`author:${login} type:pr is:merged -user:${login}`);prs=(await gh("/search/issues?q="+q+"&per_page=1")).total_count;}catch(_){}
-    const general=age>=730&&recent.length>0&&licensed.length>0;
-    const track=prs!==null&&prs>=100;
-    $("out").innerHTML=`<div class="card">
-      <div class="verdict">${general&&track?"✅ Ready to apply":"Not yet — here is exactly why"}</div>
-      ${row(age>=730?"pass":"gap","Account age",`Account is ${age} days old (created ${user.created_at.slice(0,10)}); programs require 730+ days. Age cannot be accelerated.`)}
-      ${row(recent.length?"pass":"gap","Recent public activity",`${recent.length} public repo(s) pushed to in the last 90 days.`)}
-      ${row(licensed.length?"pass":"gap","OSI-approved licence",licensed.length?("Licensed repos: "+licensed.slice(0,5).map(r=>r.name+" ("+r.license.spdx_id+")").join(", ")):"No public repo carries an OSI licence yet — add MIT/Apache-2.0 to a project you maintain.")}
-      ${row(prs===null?"unk":(prs>=100?"pass":"gap"),"Merged external pull requests",prs===null?"Could not fetch the count (rate limit).":`${prs} merged PRs into repos you do not own; threshold is 100 in 12 months.`)}
-      ${row("unk","Dependents, downloads, contributors","500+ dependent repos, 200,000+ monthly downloads, 20+ external contributors, or OpenSSF criticality 0.4+ also qualify — verify these on your package page and dependency graph.")}
-    </div>`;
-  }catch(err){$("out").innerHTML='<div class="card">Could not audit that account: '+err.message+'. Check the username and try again.</div>';}
+    const people=await gh(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contributors?per_page=100&anon=false`);
+    contributors=people.filter(p=>p.login&&p.login.toLowerCase()!==owner.toLowerCase()&&p.type==="User").length;
+  }catch(e){if(/rate limit/.test(e.message))throw e;}
+  const day=864e5,days=Math.floor((Date.now()-new Date(repo.pushed_at))/day);
+  const licence=repo.license?repo.license.spdx_id:null;
+  const checks=[
+    {name:"general:osi-license",passed:OSI.has(licence),pts:OSI.has(licence)?25:0,max:25,
+     detail:"Licence: "+(licence||"none detected")+".",hint:"Add an OSI licence file."},
+    {name:"general:recent-activity",passed:days<=90&&!repo.archived,
+     pts:repo.archived?0:days<=90?20:days<=365?10:0,max:20,
+     detail:`Last push ${days} day(s) ago${repo.archived?"; repository is archived":""}.`,
+     hint:"Ship a fix or release."},
+    {name:"general:releases",passed:releases.length>0,pts:Math.min(releases.length,3)/3*15,max:15,
+     detail:`${releases.length} release(s) fetched${releases[0]?"; latest "+releases[0].tag_name+" ("+(releases[0].published_at||"").slice(0,10)+")":""}.`,
+     hint:"Tag a release with notes."},
+    {name:"track:external-contributors",passed:contributors===null?null:contributors>=20,
+     pts:contributors===null?0:15*Math.min(contributors,20)/20,max:contributors===null?0:15,
+     detail:contributors===null?"Contributor count not fetched.":`${contributors} external contributor(s); threshold 20.`,
+     hint:"Good-first-issues and prompt reviews grow contributors."},
+    {name:"track:adoption",passed:repo.stargazers_count>=100,
+     pts:15*Math.min(repo.stargazers_count,100)/100,max:15,
+     detail:`${repo.stargazers_count} star(s), ${repo.forks_count} fork(s).`},
+    {name:"health:open-issues",passed:repo.open_issues_count<100,
+     pts:repo.open_issues_count<100?10:0,max:10,
+     detail:`${repo.open_issues_count} open issue(s) including pull requests.`,
+     hint:"Triage the backlog."},
+  ];
+  const score=scoreOf(checks);
+  render({subject:repo.full_name,kind:"repo",checks,score,
+          ready:checks.slice(0,3).every(c=>c.passed)&&score>=60,
+          summary:repo.description||"repository audit"});
+}
+function showError(err){
+  $("out").innerHTML=`<section class="card error" role="alert"><p class="verdict">Could not audit that</p><p class="sub">${esc(err.message)}</p></section>`;
+}
+function setMode(next){
+  mode=next;
+  $("tab-user").setAttribute("aria-selected",mode==="user");
+  $("tab-repo").setAttribute("aria-selected",mode==="repo");
+  $("target").placeholder=mode==="user"?"GitHub username, e.g. torvalds":"owner/repository, e.g. torvalds/linux";
+}
+$("tab-user").addEventListener("click",()=>setMode("user"));
+$("tab-repo").addEventListener("click",()=>setMode("repo"));
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const target=$("target").value.trim();if(!target)return;
+  const url=new URL(location.href);
+  url.searchParams.delete("user");url.searchParams.delete("repo");
+  url.searchParams.set(mode,target);history.replaceState(null,"",url);
+  $("go").disabled=true;
+  $("out").innerHTML='<section class="card" role="status">Auditing '+esc(target)+"…</section>";
+  try{await (mode==="user"?auditUser(target):auditRepo(target));}
+  catch(err){showError(err);}
   $("go").disabled=false;
 });
+const params=new URLSearchParams(location.search);
+if(params.get("repo")){setMode("repo");$("target").value=params.get("repo");$("f").requestSubmit();}
+else if(params.get("user")){setMode("user");$("target").value=params.get("user");$("f").requestSubmit();}
 </script>
 </body>
 </html>
